@@ -1,0 +1,190 @@
+<?php 
+include 'db.php'; 
+// Note: We don't include theme_loader.php here because this is the client-facing side,
+// but we keep the styles consistent with your teal/dark branding.
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VET-TRACK | Book Your Appointment</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --teal: #2D9596; --dark: #265073; --bg: #F1F8F8; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; padding: 40px 20px; }
+        
+        .container { 
+            max-width: 700px; margin: auto; background: white; 
+            padding: 40px; border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1); 
+        }
+        
+        /* Success Banner Styling */
+        .success-banner {
+            background: #d4edda; color: #155724; padding: 20px; 
+            border-radius: 12px; text-align: center; margin-bottom: 25px; 
+            border: 1px solid #c3e6cb; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        h2 { color: var(--teal); font-size: 1.1rem; border-bottom: 2px solid #f0f0f0; 
+             padding-bottom: 10px; margin-top: 35px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .full { grid-column: span 2; }
+        
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--dark); font-size: 0.9rem; }
+        input, select, textarea { 
+            width: 100%; padding: 12px; border: 1px solid #ddd; 
+            border-radius: 10px; box-sizing: border-box; font-family: inherit; font-size: 1rem;
+        }
+        
+        input:focus, select:focus, textarea:focus { border-color: var(--teal); outline: none; box-shadow: 0 0 0 3px rgba(45, 149, 150, 0.1); }
+
+        .btn-submit { 
+            width: 100%; background: var(--teal); color: white; border: none; 
+            padding: 18px; border-radius: 12px; font-weight: 700; 
+            cursor: pointer; margin-top: 30px; transition: 0.3s; font-size: 1.1rem;
+        }
+        .btn-submit:hover { background: var(--dark); transform: translateY(-2px); }
+
+        .occupied-text { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container animate__animated animate__fadeIn">
+
+    <?php if(isset($_GET['msg']) && $_GET['msg'] == 'success'): ?>
+        <div id="success-msg" class="success-banner animate__animated animate__tada">
+            <i class="fas fa-check-circle fa-2x"></i><br>
+            <strong style="font-size: 1.2rem;">Appointment Saved!</strong>
+            <p style="margin: 5px 0 0;">Your information has been successfully stored in the directory.</p>
+        </div>
+    <?php endif; ?>
+
+    <div style="text-align:center; margin-bottom: 30px;">
+        <i class="fas fa-paw fa-3x" style="color:var(--teal)"></i>
+        <h1 style="color:var(--dark); margin:10px 0;">New Appointment</h1>
+        <p style="color:#666;">Please fill out the form below to book your pet's visit.</p>
+    </div>
+
+    <form action="process_booking.php" method="POST">
+        
+        <h2 class="animate__animated animate__fadeInLeft"><i class="fas fa-user-circle"></i> Owner Information</h2>
+        <div class="form-grid">
+            <div class="full">
+                <label>Owner Full Name</label>
+                <input type="text" name="owner_name" placeholder="Enter your full name" required>
+            </div>
+            <div class="full">
+                <label>Contact Number</label>
+                <input type="text" name="owner_phone" placeholder="e.g. 09123456789" required>
+            </div>
+        </div>
+
+        <h2 class="animate__animated animate__fadeInLeft" style="animation-delay: 0.1s;"><i class="fas fa-dog"></i> Pet Information</h2>
+        <div class="form-grid">
+            <div>
+                <label>Pet Name</label>
+                <input type="text" name="pet_name" placeholder="Buddy, Kitty, etc." required>
+            </div>
+            <div>
+                <label>Species</label>
+                <select name="species" required>
+                    <option value="Dog">Dog</option>
+                    <option value="Cat">Cat</option>
+                    <option value="Bird">Bird</option>
+                    <option value="Exotic">Exotic</option>
+                </select>
+            </div>
+            <div class="full">
+                <label>Breed</label>
+                <input type="text" name="breed" placeholder="e.g. Golden Retriever, Shorthair, etc." required>
+            </div>
+        </div>
+
+        <h2 class="animate__animated animate__fadeInLeft" style="animation-delay: 0.2s;"><i class="fas fa-calendar-alt"></i> Appointment Schedule</h2>
+        <div class="form-grid">
+            <div>
+                <label>Choose Date</label>
+                <input type="date" name="appt_date" id="date_input" onchange="fetchTimes()" required min="<?php echo date('Y-m-d'); ?>">
+            </div>
+            <div>
+                <label>Schedule Time</label>
+                <select name="appt_time" id="time_select" required disabled>
+                    <option value="">-- Choose Date First --</option>
+                    <option value="08:00 AM - 09:00 AM">08:00 AM - 09:00 AM</option>
+                    <option value="09:00 AM - 10:00 AM">09:00 AM - 10:00 AM</option>
+                    <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option>
+                    <option value="11:00 AM - 12:00 PM">11:00 AM - 12:00 PM</option>
+                    <option value="01:00 PM - 02:00 PM">01:00 PM - 02:00 PM</option>
+                    <option value="02:00 PM - 03:00 PM">02:00 PM - 03:00 PM</option>
+                    <option value="03:00 PM - 04:00 PM">03:00 PM - 04:00 PM</option>
+                    <option value="04:00 PM - 05:00 PM">04:00 PM - 05:00 PM</option>
+                </select>
+            </div>
+            <div class="full">
+                <label>Reason for Appointment</label>
+                <textarea name="reason" rows="3" placeholder="Briefly describe the concern (e.g. Vaccination, Grooming, Check-up)" required></textarea>
+            </div>
+        </div>
+
+        <button type="submit" name="submit_booking" class="btn-submit">Confirm Appointment</button>
+    </form>
+</div>
+
+<script>
+window.onload = function() {
+    // 1. Logic to hide success message after 5 seconds
+    const successBox = document.getElementById('success-msg');
+    if (successBox) {
+        setTimeout(() => {
+            // Start Fade Out
+            successBox.classList.remove('animate__tada');
+            successBox.classList.add('animate__fadeOut');
+            
+            // Remove from view completely after animation
+            setTimeout(() => {
+                successBox.style.display = 'none';
+                
+                // Optional: Clean URL so ?msg=success is gone
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }, 800);
+        }, 5000); // 5 seconds
+    }
+};
+
+// 2. Logic to check occupied slots via AJAX
+function fetchTimes() {
+    const dateInput = document.getElementById('date_input').value;
+    const timeDropdown = document.getElementById('time_select');
+    
+    if(dateInput) {
+        timeDropdown.disabled = false;
+        fetch('check_slots.php?date=' + dateInput)
+        .then(response => response.json())
+        .then(takenSlots => {
+            Array.from(timeDropdown.options).forEach(option => {
+                if(option.value === "") return;
+                
+                if(takenSlots.includes(option.value)) {
+                    option.disabled = true;
+                    option.text = option.value + " (OCCUPIED)";
+                    option.style.color = "red";
+                } else {
+                    option.disabled = false;
+                    option.text = option.value;
+                    option.style.color = "black";
+                }
+            });
+        });
+    }
+}
+</script>
+
+</body>
+</html>
